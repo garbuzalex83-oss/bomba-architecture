@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOMBA Smart Ecosystem - Архитектура</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <style>
+    .mermaid { background: white; padding: 20px; border-radius: 12px; }
+    .layer { border-left: 4px solid; padding-left: 16px; margin-bottom: 24px; }
+  </style>
+</head>
+<body class="bg-gray-100 p-6">
+  <div class="max-w-7xl mx-auto">
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-gray-800">BOMBA Smart Ecosystem</h1>
+      <p class="text-gray-500">Полная архитектура системы</p>
+      <p class="text-sm text-gray-400">Составил: Гарбуз Александр • Декабрь 2025</p>
+    </div>
+
+    <!-- 1. Customer Journey Flow -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-red-600 mb-4">1. 🛒 Путь клиента (Customer Journey)</h2>
+      <div class="mermaid">
+flowchart LR
+    subgraph PURCHASE["🛒 ПОКУПКА"]
+        P1[Выбор товара] --> P2[Корзина]
+        P2 --> P3{Есть аккаунт?}
+        P3 -->|Да| P4[Авторизация]
+        P3 -->|Нет| P5[Регистрация 30сек]
+        P4 --> P6[Оформление заказа]
+        P5 --> P6
+        P6 --> P7[Оплата]
+        P7 --> P8[✅ Заказ создан]
+    end
+    
+    subgraph DELIVERY["🚚 ДОСТАВКА"]
+        D1[Сборка заказа] --> D2[Печать QR-наклеек]
+        D2 --> D3[Курьер везёт]
+        D3 --> D4[Клеит QR на технику]
+        D4 --> D5[Клиент принимает]
+        D5 --> D6[Push: Техника в HUB]
+    end
+    
+    subgraph USAGE["♻️ ИСПОЛЬЗОВАНИЕ"]
+        U1[Открывает приложение] --> U2[Видит свою технику]
+        U2 --> U3[Смотрит инструкции]
+        U2 --> U4[Спрашивает AI]
+        U2 --> U5[Получает напоминания]
+        U5 --> U6[Покупает расходники]
+        U6 --> U1
+    end
+    
+    P8 --> D1
+    D6 --> U1
+      </div>
+    </div>
+
+    <!-- 2. Registration Flow -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-orange-500 mb-4">2. 📱 Процесс регистрации</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph REG["РЕГИСТРАЦИЯ"]
+        R1[Клиент на сайте/в приложении] --> R2{Способ входа}
+        R2 -->|Телефон| R3[Ввод номера]
+        R2 -->|Email| R4[Ввод email]
+        R2 -->|Google| R5[OAuth Google]
+        R2 -->|Apple| R6[Sign in with Apple]
+        
+        R3 --> R7[SMS код]
+        R4 --> R8[Email код]
+        R5 --> R9[Токен Google]
+        R6 --> R10[Токен Apple]
+        
+        R7 --> R11[Верификация]
+        R8 --> R11
+        R9 --> R11
+        R10 --> R11
+        
+        R11 --> R12{Новый пользователь?}
+        R12 -->|Да| R13[Создание профиля]
+        R12 -->|Нет| R14[Загрузка профиля]
+        
+        R13 --> R15[Имя, город]
+        R15 --> R16{Семейный аккаунт?}
+        R16 -->|Да| R17[Приглашение членов семьи]
+        R16 -->|Нет| R18[Готово]
+        R17 --> R18
+        R14 --> R18
+    end
+    
+    R18 --> R19[JWT токен]
+    R19 --> R20[Доступ к HUB]
+      </div>
+    </div>
+
+    <!-- 3. Device Registration -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-yellow-600 mb-4">3. 📦 Регистрация устройства</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph AUTO["АВТОРЕГИСТРАЦИЯ при покупке"]
+        A1[Заказ оформлен] --> A2[Webhook в API]
+        A2 --> A3[Парсинг товаров]
+        A3 --> A4[Поиск в каталоге]
+        A4 --> A5[Создание Device]
+        A5 --> A6[Привязка к User]
+        A6 --> A7[Генерация QR]
+        A7 --> A8[Сохранение гарантии]
+    end
+    
+    subgraph MANUAL["РУЧНОЕ ДОБАВЛЕНИЕ"]
+        M1[Клиент в приложении] --> M2[Кнопка + Добавить]
+        M2 --> M3{Способ}
+        M3 -->|QR| M4[Сканирование QR]
+        M3 -->|Поиск| M5[Поиск по названию]
+        M3 -->|Серийник| M6[Ввод серийного номера]
+        M4 --> M7[Проверка в БД]
+        M5 --> M7
+        M6 --> M7
+        M7 --> M8{Найдено?}
+        M8 -->|Да| M9[Привязка к аккаунту]
+        M8 -->|Нет| M10[Создание вручную]
+        M10 --> M9
+    end
+    
+    A8 --> RESULT[✅ Устройство в HUB]
+    M9 --> RESULT
+      </div>
+    </div>
+
+    <!-- 4. AI Chatbot Flow -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-teal-600 mb-4">4. 🤖 AI-консьерж (Chat Flow)</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph INPUT["ВХОДЯЩИЙ ЗАПРОС"]
+        I1[Клиент пишет вопрос] --> I2[App → AI API]
+        I2 --> I3[Извлечение user_id]
+        I3 --> I4[Загрузка контекста]
+    end
+    
+    subgraph CONTEXT["СБОР КОНТЕКСТА"]
+        C1[Техника клиента из DB] --> C5[Формирование контекста]
+        C2[История диалога из Redis] --> C5
+        C3[Релевантные документы из RAG] --> C5
+        C4[Профиль клиента] --> C5
+    end
+    
+    subgraph PROCESSING["ОБРАБОТКА"]
+        P1[System Prompt] --> P4[Финальный промпт]
+        P2[Контекст клиента] --> P4
+        P3[Вопрос клиента] --> P4
+        P4 --> P5[Claude API]
+        P5 --> P6[Ответ LLM]
+    end
+    
+    subgraph OUTPUT["ОТВЕТ"]
+        O1[Парсинг ответа] --> O2{Есть рекомендации?}
+        O2 -->|Да| O3[Добавить ссылки на товары]
+        O2 -->|Нет| O4[Текстовый ответ]
+        O3 --> O5[Сохранение в историю]
+        O4 --> O5
+        O5 --> O6[Отправка клиенту]
+    end
+    
+    I4 --> C1
+    I4 --> C2
+    I4 --> C3
+    I4 --> C4
+    C5 --> P2
+    P6 --> O1
+      </div>
+    </div>
+
+    <!-- 5. Predictive Notifications -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-blue-600 mb-4">5. ⏰ Предиктивные уведомления</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph SCHEDULER["ПЛАНИРОВЩИК"]
+        S1[Cron: каждый час] --> S2[Выборка устройств]
+        S2 --> S3[Фильтр по датам]
+    end
+    
+    subgraph TRIGGERS["ТРИГГЕРЫ"]
+        T1[Гарантия истекает 30д] --> T6[Очередь уведомлений]
+        T2[ТО по расписанию] --> T6
+        T3[Сезонное обслуживание] --> T6
+        T4[Апгрейд техники 5+ лет] --> T6
+        T5[Расходники заканчиваются] --> T6
+    end
+    
+    subgraph PERSONALIZE["ПЕРСОНАЛИЗАЦИЯ"]
+        P1[Шаблон сообщения] --> P4[Финальное сообщение]
+        P2[Данные устройства] --> P4
+        P3[Имя клиента] --> P4
+    end
+    
+    subgraph DELIVERY["ДОСТАВКА"]
+        D1{Канал} --> D2[Push]
+        D1 --> D3[Email]
+        D1 --> D4[SMS]
+        D1 --> D5[Viber/Telegram]
+        D2 --> D6[FCM/APNS]
+        D3 --> D7[SendGrid]
+        D4 --> D8[SMS.md]
+        D5 --> D9[Bot API]
+    end
+    
+    S3 --> T1
+    S3 --> T2
+    S3 --> T3
+    S3 --> T4
+    S3 --> T5
+    T6 --> P1
+    P4 --> D1
+      </div>
+    </div>
+
+    <!-- 6. Premium Subscription -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-purple-600 mb-4">6. ⭐ Premium подписка</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph SUBSCRIBE["ПОДПИСКА"]
+        S1[Клиент нажимает Premium] --> S2[Выбор плана]
+        S2 --> S3[Ввод карты]
+        S3 --> S4{Платёжная система}
+        S4 -->|MAIB| S5[MAIB API]
+        S4 -->|Stripe| S6[Stripe API]
+        S5 --> S7[Токенизация карты]
+        S6 --> S7
+        S7 --> S8[Первый платёж]
+        S8 --> S9{Успешно?}
+        S9 -->|Да| S10[Активация Premium]
+        S9 -->|Нет| S11[Ошибка оплаты]
+    end
+    
+    subgraph RECURRING["РЕКУРРЕНТНЫЕ ПЛАТЕЖИ"]
+        R1[Cron: каждый день] --> R2[Проверка подписок]
+        R2 --> R3{Дата списания?}
+        R3 -->|Да| R4[Автосписание]
+        R4 --> R5{Успешно?}
+        R5 -->|Да| R6[Продление]
+        R5 -->|Нет| R7[3 попытки]
+        R7 --> R8{Успех?}
+        R8 -->|Нет| R9[Деактивация]
+        R8 -->|Да| R6
+    end
+    
+    subgraph BENEFITS["ПРИВИЛЕГИИ"]
+        B1[Приоритетная доставка]
+        B2[+1 год гарантии]
+        B3[Скидка 10% расходники]
+        B4[Видео-консультации]
+    end
+    
+    S10 --> B1
+    S10 --> B2
+    S10 --> B3
+    S10 --> B4
+      </div>
+    </div>
+
+    <!-- 7. System Architecture -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-gray-800 mb-4">7. 🏗️ Системная архитектура</h2>
+      <div class="mermaid">
+flowchart TB
+    subgraph CLIENTS["КЛИЕНТЫ"]
+        C1[📱 iOS App]
+        C2[📱 Android App]
+        C3[🌐 Web App]
+        C4[💬 Telegram Bot]
+        C5[💬 Viber Bot]
+    end
+    
+    subgraph LB["БАЛАНСИРОВКА"]
+        L1[Nginx / CloudFlare]
+    end
+    
+    subgraph API["API GATEWAY"]
+        A1[Auth Service]
+        A2[Device Service]
+        A3[AI Service]
+        A4[Notification Service]
+        A5[Billing Service]
+        A6[File Service]
+    end
+    
+    subgraph QUEUE["ОЧЕРЕДИ"]
+        Q1[Redis Queue]
+        Q2[Bull MQ]
+    end
+    
+    subgraph WORKERS["ВОРКЕРЫ"]
+        W1[Notification Worker]
+        W2[AI Worker]
+        W3[Analytics Worker]
+    end
+    
+    subgraph DB["БАЗЫ ДАННЫХ"]
+        D1[(PostgreSQL)]
+        D2[(Redis)]
+        D3[(Elasticsearch)]
+        D4[(Pinecone)]
+    end
+    
+    subgraph STORAGE["ХРАНИЛИЩЕ"]
+        ST1[S3 / MinIO]
+    end
+    
+    subgraph EXTERNAL["ВНЕШНИЕ СЕРВИСЫ"]
+        E1[Claude API]
+        E2[FCM/APNS]
+        E3[SendGrid]
+        E4[MAIB/Stripe]
+        E5[bomba.md CRM]
+    end
+    
+    C1 & C2 & C3 & C4 & C5 --> L1
+    L1 --> A1 & A2 & A3 & A4 & A5 & A6
+    A1 & A2 & A3 & A4 & A5 --> D1
+    A1 & A3 --> D2
+    A2 --> D3
+    A3 --> D4
+    A6 --> ST1
+    A3 --> Q1
+    A4 --> Q1
+    Q1 --> W1 & W2 & W3
+    W1 --> E2 & E3
+    W2 --> E1
+    A5 --> E4
+    A2 --> E5
+      </div>
+    </div>
+
+    <!-- 8. Database Schema -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <h2 class="text-xl font-bold text-indigo-600 mb-4">8. 💾 Структура базы данных</h2>
+      <div class="mermaid">
+erDiagram
+    USERS {
+        uuid id PK
+        string phone
+        string email
+        string name
+        string city
+        boolean is_premium
+        datetime premium_until
+        datetime created_at
+    }
+    
+    FAMILIES {
+        uuid id PK
+        string name
+        uuid owner_id FK
+    }
+    
+    FAMILY_MEMBERS {
+        uuid family_id FK
+        uuid user_id FK
+        string role
+    }
+    
+    DEVICES {
+        uuid id PK
+        uuid user_id FK
+        uuid product_id FK
+        string serial_number
+        string qr_code
+        datetime purchase_date
+        datetime warranty_until
+        json custom_data
+    }
+    
+    PRODUCTS {
+        uuid id PK
+        string name
+        string brand
+        string model
+        string category
+        json specifications
+        json maintenance_schedule
+    }
+    
+    DOCUMENTS {
+        uuid id PK
+        uuid product_id FK
+        string type
+        string url
+        string title
+    }
+    
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK
+        uuid device_id FK
+        string type
+        string channel
+        string status
+        datetime sent_at
+    }
+    
+    CHAT_HISTORY {
+        uuid id PK
+        uuid user_id FK
+        string role
+        text content
+        datetime created_at
+    }
+    
+    SUBSCRIPTIONS {
+        uuid id PK
+        uuid user_id FK
+        string plan
+        string status
+        string payment_token
+        datetime next_billing
+    }
+
+    USERS ||--o{ DEVICES : owns
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS ||--o{ CHAT_HISTORY : has
+    USERS ||--o| SUBSCRIPTIONS : has
+    USERS ||--o{ FAMILY_MEMBERS : belongs
+    FAMILIES ||--o{ FAMILY_MEMBERS : contains
+    DEVICES }o--|| PRODUCTS : is
+    PRODUCTS ||--o{ DOCUMENTS : has
+    DEVICES ||--o{ NOTIFICATIONS : triggers
+      </div>
+    </div>
+
+    <!-- Tech Stack Summary -->
+    <div class="bg-gray-800 text-white rounded-2xl p-6 mb-6">
+      <h2 class="text-xl font-bold mb-4">🛠️ Рекомендуемый Tech Stack</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div>
+          <h3 class="text-gray-400 text-sm mb-2">Frontend</h3>
+          <ul class="space-y-1 text-sm">
+            <li>• Flutter (Mobile)</li>
+            <li>• React + Next.js (Web)</li>
+            <li>• Tailwind CSS</li>
+            <li>• TypeScript</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-gray-400 text-sm mb-2">Backend</h3>
+          <ul class="space-y-1 text-sm">
+            <li>• Node.js + Fastify</li>
+            <li>• Python (AI workers)</li>
+            <li>• PostgreSQL</li>
+            <li>• Redis + Bull MQ</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-gray-400 text-sm mb-2">AI & ML</h3>
+          <ul class="space-y-1 text-sm">
+            <li>• Claude API (Anthropic)</li>
+            <li>• Pinecone (Vector DB)</li>
+            <li>• LangChain</li>
+            <li>• Custom ML models</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-gray-400 text-sm mb-2">Infrastructure</h3>
+          <ul class="space-y-1 text-sm">
+            <li>• AWS / Hetzner Cloud</li>
+            <li>• Docker + Kubernetes</li>
+            <li>• CloudFlare CDN</li>
+            <li>• GitHub Actions CI/CD</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-gray-500 text-sm">
+      <p>BOMBA Smart Ecosystem • Архитектура проекта</p>
+      <p>Составил: Гарбуз Александр • Декабрь 2025</p>
+    </div>
+
+  </div>
+
+  <script>
+    mermaid.initialize({ 
+      startOnLoad: true,
+      theme: 'default',
+      flowchart: { 
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: 'basis'
+      }
+    });
+  </script>
+</body>
+</html>
